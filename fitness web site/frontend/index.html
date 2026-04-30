@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Zenith Fitness | Tracker with CRUD & Analytics</title>
+    <!-- Google Fonts & Chart.js CDN -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- Font Awesome 6 (free icons) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at 10% 30%, rgba(0, 20, 15, 0.95), rgba(0, 0, 0, 0.92)), 
+                        url('https://images.pexels.com/photos/841130/pexels-photo-841130.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2');
+            background-size: cover;
+            background-attachment: fixed;
+            background-blend-mode: overlay;
+            color: #f0f3f8;
+            padding: 1.5rem;
+            min-height: 100vh;
+        }
+
+        /* Glassmorphism + creative backdrop */
+        .glass-panel {
+            background: rgba(20, 30, 35, 0.55);
+            backdrop-filter: blur(12px);
+            border-radius: 2rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.4);
+            padding: 1.8rem;
+            transition: all 0.2s ease;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* header section */
+        .hero {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 2rem;
+            gap: 1rem;
+        }
+        .logo h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #fff, #9effcf);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: -0.5px;
+        }
+        .logo p {
+            font-size: 0.85rem;
+            opacity: 0.8;
+        }
+        .view-data-btn {
+            background: linear-gradient(95deg, #00c6a7, #1e3c3a);
+            border: none;
+            padding: 0.85rem 2rem;
+            border-radius: 3rem;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 8px 18px rgba(0,0,0,0.2);
+        }
+        .view-data-btn i {
+            margin-right: 8px;
+        }
+        .view-data-btn:hover {
+            transform: scale(1.02);
+            background: linear-gradient(95deg, #0ed6b5, #2a544f);
+            box-shadow: 0 12px 22px rgba(0,0,0,0.3);
+        }
+
+        /* stats cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2.5rem;
+        }
+        .stat-card {
+            background: rgba(0, 0, 0, 0.45);
+            backdrop-filter: blur(8px);
+            border-radius: 1.6rem;
+            padding: 1.2rem;
+            text-align: center;
+            border-left: 4px solid #2dffb6;
+        }
+        .stat-card i {
+            font-size: 2rem;
+            color: #2dffb6;
+            margin-bottom: 0.5rem;
+        }
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 800;
+        }
+
+        /* form & table section */
+        .form-card {
+            margin-bottom: 2rem;
+        }
+        .form-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            align-items: flex-end;
+        }
+        .input-group {
+            flex: 1;
+            min-width: 140px;
+        }
+        .input-group label {
+            display: block;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: #c0f0e4;
+        }
+        .input-group input, .input-group select {
+            width: 100%;
+            background: rgba(255,255,240,0.1);
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 2rem;
+            padding: 0.7rem 1rem;
+            color: white;
+            font-weight: 500;
+            outline: none;
+            transition: 0.2s;
+        }
+        .input-group input:focus, .input-group select:focus {
+            border-color: #2dffb6;
+            background: rgba(0,0,0,0.5);
+        }
+        button {
+            background: #2dffb6;
+            border: none;
+            padding: 0.7rem 1.4rem;
+            border-radius: 2rem;
+            font-weight: 700;
+            color: #0a1f1c;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 0.9rem;
+        }
+        button.danger {
+            background: #ff5e7e;
+            color: white;
+        }
+        button.warning {
+            background: #ffae42;
+            color: #1e2a2a;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        /* workout table */
+        .table-wrapper {
+            overflow-x: auto;
+            border-radius: 1.5rem;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        th, td {
+            padding: 1rem 0.8rem;
+            text-align: left;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+        th {
+            background: rgba(0,0,0,0.5);
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+        tr:hover {
+            background: rgba(45, 255, 182, 0.1);
+        }
+        .badge {
+            background: #2dffb6;
+            color: #001;
+            border-radius: 30px;
+            padding: 0.2rem 0.7rem;
+            font-size: 0.7rem;
+            font-weight: bold;
+        }
+
+        /* chart modal overlay */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.75);
+            backdrop-filter: blur(12px);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: rgba(10, 20, 18, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 2rem;
+            width: 90%;
+            max-width: 800px;
+            padding: 1.8rem;
+            border: 1px solid #2dffb6;
+            position: relative;
+        }
+        .close-modal {
+            position: absolute;
+            top: 1rem;
+            right: 1.5rem;
+            font-size: 1.8rem;
+            cursor: pointer;
+            color: #ffaeae;
+        }
+        canvas {
+            max-height: 350px;
+            margin-top: 1rem;
+        }
+        h3 {
+            margin-bottom: 1rem;
+            font-weight: 600;
+        }
+        .flex-between {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .empty-message {
+            text-align: center;
+            padding: 2rem;
+            opacity: 0.7;
+        }
+        @media (max-width: 680px) {
+            body { padding: 1rem; }
+            .hero { flex-direction: column; align-items: flex-start; }
+        }
+        footer {
+            margin-top: 2.5rem;
+            text-align: center;
+            font-size: 0.75rem;
+            opacity: 0.5;
+        }
+        i {
+            margin-right: 5px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <!-- header with creative picture background context -->
+    <div class="hero">
+        <div class="logo">
+            <h1><i class="fas fa-dumbbell"></i> ZENITH TRACKER</h1>
+            <p>Elevate your grind · strength in data</p>
+        </div>
+        <button class="view-data-btn" id="viewDataModalBtn"><i class="fas fa-chart-line"></i> View Analytics & Progress</button>
+    </div>
+
+    <!-- dynamic stats preview (CRUD triggers update) -->
+    <div class="stats-grid">
+        <div class="stat-card"><i class="fas fa-calendar-check"></i><div class="stat-number" id="totalWorkouts">0</div><div>Total Workouts</div></div>
+        <div class="stat-card"><i class="fas fa-fire"></i><div class="stat-number" id="avgCalories">0</div><div>Avg Calories 🔥</div></div>
+        <div class="stat-card"><i class="fas fa-clock"></i><div class="stat-number" id="totalDuration">0</div><div>Total Mins</div></div>
+    </div>
+
+    <!-- CRUD Form: Add / Update Entry -->
+    <div class="glass-panel form-card">
+        <h3><i class="fas fa-plus-circle"></i> Log Workout / Manage Entries</h3>
+        <div class="form-row">
+            <div class="input-group">
+                <label>Activity <i class="fas fa-running"></i></label>
+                <select id="activityType">
+                    <option value="Running">🏃 Running</option>
+                    <option value="Cycling">🚴 Cycling</option>
+                    <option value="Swimming">🏊 Swimming</option>
+                    <option value="Yoga">🧘 Yoga</option>
+                    <option value="HIIT">⚡ HIIT</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label>Duration (min)</label>
+                <input type="number" id="duration" placeholder="e.g., 45" min="1" value="30">
+            </div>
+            <div class="input-group">
+                <label>Calories Burned</label>
+                <input type="number" id="calories" placeholder="e.g., 320" min="1" value="280">
+            </div>
+            <div class="input-group">
+                <label>Date</label>
+                <input type="date" id="workoutDate">
+            </div>
+            <div class="action-buttons">
+                <button id="addBtn"><i class="fas fa-save"></i> Add Workout</button>
+                <button id="updateBtn" class="warning" disabled><i class="fas fa-pen-alt"></i> Update</button>
+                <button id="cancelUpdateBtn" style="background:#6c757d;"><i class="fas fa-times"></i> Cancel</button>
+            </div>
+        </div>
+        <p style="font-size:0.7rem; margin-top:12px;"><i class="fas fa-info-circle"></i> Click on <i class="fas fa-edit"></i> edit to modify entry, or <i class="fas fa-trash-alt"></i> delete.</p>
+    </div>
+
+    <!-- Data Table (CRUD visible) -->
+    <div class="glass-panel">
+        <div class="flex-between">
+            <h3><i class="fas fa-table-list"></i> Your Workout History</h3>
+            <span id="recordCountBadge" class="badge">0 records</span>
+        </div>
+        <div class="table-wrapper">
+            <table id="workoutTable">
+                <thead>
+                    <tr><th>Activity</th><th>Duration (min)</th><th>Calories</th><th>Date</th><th style="width:100px">Actions</th></tr>
+                </thead>
+                <tbody id="tableBody">
+                    <tr><td colspan="5" class="empty-message">✨ No workouts yet. Add your first session! ✨</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <footer>💪 Train smart · Track every rep · CRUD + Visual insights</footer>
+</div>
+
+<!-- MODAL for View Data with chart and detailed stats -->
+<div id="analyticsModal" class="modal">
+    <div class="modal-content">
+        <span class="close-modal" id="closeModalBtn">&times;</span>
+        <h3><i class="fas fa-chart-simple"></i> Fitness Analytics Dashboard</h3>
+        <canvas id="workoutChart" width="400" height="300" style="width:100%; max-height:280px;"></canvas>
+        <div style="margin-top: 1rem; background: rgba(0,0,0,0.4); border-radius: 1rem; padding:1rem;">
+            <p><i class="fas fa-heartbeat"></i> <strong>Recent trends:</strong> Calories vs Duration (last 7 entries max shown)</p>
+            <p id="insightsText" style="font-size:0.85rem;">Select data insights...</p>
+        </div>
+        <div style="margin-top:0.8rem; display:flex; gap:1rem; justify-content: flex-end;">
+            <button id="refreshChartBtn" style="background:#2dffb6; color:#021;">Refresh Chart</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ---------- FITNESS TRACKER with CRUD ----------
+    // Data array: each item = { id, activity, duration, calories, date }
+    let workouts = [];
+    let currentEditId = null;   // if not null, we are in update mode
+
+    // Helper: format date for input[type=date] -> YYYY-MM-DD, and display as DD/MM/YYYY
+    function getTodayDate() {
+        const today = new Date();
+        return today.toISOString().split('T')[0];
+    }
+
+    // load from localStorage if exists
+    function loadFromStorage() {
+        const stored = localStorage.getItem('zenithWorkouts');
+        if (stored) {
+            workouts = JSON.parse(stored);
+        } else {
+            // sample initial data for creative demo
+            workouts = [
+                { id: Date.now() + 1, activity: "Running", duration: 35, calories: 290, date: "2025-04-25" },
+                { id: Date.now() + 2, activity: "Cycling", duration: 50, calories: 410, date: "2025-04-26" },
+                { id: Date.now() + 3, activity: "Yoga", duration: 40, calories: 130, date: "2025-04-27" },
+            ];
+        }
+    }
+
+    function saveToStorage() {
+        localStorage.setItem('zenithWorkouts', JSON.stringify(workouts));
+    }
+
+    // render table, update stats, reset form after update/add
+    function renderTable() {
+        const tbody = document.getElementById('tableBody');
+        if (!workouts.length) {
+            tbody.innerHTML = `<tr><td colspan="5" class="empty-message">🏋️ No data yet. Add a workout! 🏋️</td></tr>`;
+            document.getElementById('recordCountBadge').innerText = `0 records`;
+            updateStats();
+            return;
+        }
+        // sort by date descending (latest first)
+        const sorted = [...workouts].sort((a,b) => new Date(b.date) - new Date(a.date));
+        tbody.innerHTML = '';
+        sorted.forEach(workout => {
+            const row = tbody.insertRow();
+            // format date from YYYY-MM-DD to DD/MM/YYYY
+            const formattedDate = workout.date.split('-').reverse().join('/');
+            row.insertCell(0).innerHTML = `<i class="fas fa-${getActivityIcon(workout.activity)}"></i> ${workout.activity}`;
+            row.insertCell(1).innerHTML = `${workout.duration} min`;
+            row.insertCell(2).innerHTML = `${workout.calories} kcal`;
+            row.insertCell(3).innerHTML = formattedDate;
+            const actionCell = row.insertCell(4);
+            actionCell.className = "action-buttons";
+            actionCell.style.gap = "8px";
+            const editBtn = document.createElement('button');
+            editBtn.innerHTML = '<i class="fas fa-edit"></i>';
+            editBtn.classList.add('warning');
+            editBtn.style.background = "#ffae42";
+            editBtn.style.color = "#222";
+            editBtn.style.padding = "6px 12px";
+            editBtn.onclick = () => startEditWorkout(workout.id);
+            const delBtn = document.createElement('button');
+            delBtn.innerHTML = '<i class="fas fa-trash-alt"></i>';
+            delBtn.classList.add('danger');
+            delBtn.style.background = "#ff5e7e";
+            delBtn.style.padding = "6px 12px";
+            delBtn.onclick = () => deleteWorkout(workout.id);
+            actionCell.appendChild(editBtn);
+            actionCell.appendChild(delBtn);
+        });
+        document.getElementById('recordCountBadge').innerText = `${workouts.length} record${workouts.length !== 1 ? 's' : ''}`;
+        updateStats();
+        // if modal is open, also refresh chart content
+        const modal = document.getElementById('analyticsModal');
+        if (modal.style.display === 'flex') {
+            renderChartAndInsights();
+        }
+    }
+
+    function getActivityIcon(act) {
+        const mapping = { "Running":"shoe-prints", "Cycling":"bicycle", "Swimming":"water", "Yoga":"hands-praying", "HIIT":"bolt" };
+        return mapping[act] || "dumbbell";
+    }
+
+    function updateStats() {
+        const total = workouts.length;
+        let totalCal = 0, totalMin = 0;
+        workouts.forEach(w => { totalCal += w.calories; totalMin += w.duration; });
+        const avgCal = total === 0 ? 0 : Math.round(totalCal / total);
+        document.getElementById('totalWorkouts').innerText = total;
+        document.getElementById('avgCalories').innerText = avgCal;
+        document.getElementById('totalDuration').innerText = totalMin;
+    }
+
+    // CRUD Operations:
+    function addWorkout() {
+        const activity = document.getElementById('activityType').value;
+        const duration = parseInt(document.getElementById('duration').value);
+        const calories = parseInt(document.getElementById('calories').value);
+        let date = document.getElementById('workoutDate').value;
+        if (!date) date = getTodayDate();
+        if (isNaN(duration) || duration <= 0 || isNaN(calories) || calories <= 0) {
+            alert("Please enter valid duration (>0) and calories (>0)");
+            return;
+        }
+        const newWorkout = {
+            id: Date.now(),
+            activity: activity,
+            duration: duration,
+            calories: calories,
+            date: date
+        };
+        workouts.push(newWorkout);
+        saveToStorage();
+        renderTable();
+        clearFormAndResetMode();
+    }
+
+    function startEditWorkout(id) {
+        const workout = workouts.find(w => w.id === id);
+        if (!workout) return;
+        currentEditId = id;
+        document.getElementById('activityType').value = workout.activity;
+        document.getElementById('duration').value = workout.duration;
+        document.getElementById('calories').value = workout.calories;
+        document.getElementById('workoutDate').value = workout.date;
+        // enable update button, disable add button style
+        const addBtn = document.getElementById('addBtn');
+        const updateBtn = document.getElementById('updateBtn');
+        addBtn.disabled = true;
+        addBtn.style.opacity = "0.5";
+        updateBtn.disabled = false;
+        updateBtn.style.opacity = "1";
+        document.getElementById('cancelUpdateBtn').style.display = "inline-block";
+    }
+
+    function updateWorkout() {
+        if (currentEditId === null) return;
+        const activity = document.getElementById('activityType').value;
+        const duration = parseInt(document.getElementById('duration').value);
+        const calories = parseInt(document.getElementById('calories').value);
+        let date = document.getElementById('workoutDate').value;
+        if (!date) date = getTodayDate();
+        if (isNaN(duration) || duration <= 0 || isNaN(calories) || calories <= 0) {
+            alert("Valid positive numbers required");
+            return;
+        }
+        const index = workouts.findIndex(w => w.id === currentEditId);
+        if (index !== -1) {
+            workouts[index] = { ...workouts[index], activity, duration, calories, date };
+            saveToStorage();
+            renderTable();
+            clearFormAndResetMode();
+        } else {
+            alert("Entry not found");
+            clearFormAndResetMode();
+        }
+    }
+
+    function deleteWorkout(id) {
+        if (confirm("Delete this workout permanently?")) {
+            workouts = workouts.filter(w => w.id !== id);
+            saveToStorage();
+            if (currentEditId === id) clearFormAndResetMode();
+            renderTable();
+        }
+    }
+
+    function clearFormAndResetMode() {
+        document.getElementById('activityType').value = "Running";
+        document.getElementById('duration').value = "30";
+        document.getElementById('calories').value = "280";
+        document.getElementById('workoutDate').value = getTodayDate();
+        currentEditId = null;
+        const addBtn = document.getElementById('addBtn');
+        const updateBtn = document.getElementById('updateBtn');
+        addBtn.disabled = false;
+        addBtn.style.opacity = "1";
+        updateBtn.disabled = true;
+        updateBtn.style.opacity = "0.5";
+        document.getElementById('cancelUpdateBtn').style.display = "inline-block";
+    }
+
+    function cancelUpdate() {
+        clearFormAndResetMode();
+    }
+
+    // ---------- CHART & MODAL DATA VIEW ----------
+    let chartInstance = null;
+
+    function renderChartAndInsights() {
+        const ctx = document.getElementById('workoutChart').getContext('2d');
+        if (chartInstance) chartInstance.destroy();
+        if (!workouts.length) {
+            ctx.canvas.parentElement.style.display = 'block';
+            document.getElementById('insightsText').innerHTML = "No data yet. Add workouts to see calories vs duration trends!";
+            // dummy empty chart message
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: { labels: ['No Data'], datasets: [{ label: 'Calories', data: [0] }] },
+                options: { responsive: true, maintainAspectRatio: true }
+            });
+            return;
+        }
+        // last 7 workouts sorted by date
+        const sortedByDate = [...workouts].sort((a,b) => new Date(a.date) - new Date(b.date));
+        const recent = sortedByDate.slice(-7);
+        const labels = recent.map(w => `${w.activity.slice(0,3)} ${w.date.slice(5)}`);
+        const calData = recent.map(w => w.calories);
+        const durData = recent.map(w => w.duration);
+        chartInstance = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    { label: '🔥 Calories burned', data: calData, borderColor: '#ffae42', backgroundColor: 'rgba(255,174,66,0.2)', tension: 0.2, fill: true, pointBackgroundColor: '#ff7e5e' },
+                    { label: '⏱️ Duration (min)', data: durData, borderColor: '#2dffb6', backgroundColor: 'rgba(45,255,182,0.1)', borderDash: [5,5], tension: 0.2, fill: false, pointBorderColor: '#b2ffd0' }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: { legend: { labels: { color: '#eef' } }, tooltip: { mode: 'index' } },
+                scales: { y: { grid: { color: 'rgba(255,255,255,0.1)' }, ticks: { color: '#ddd' } }, x: { ticks: { color: '#ccc' } } }
+            }
+        });
+        const totalCals = workouts.reduce((s,w)=>s+w.calories,0);
+        const avgCalPerWork = workouts.length ? (totalCals/workouts.length).toFixed(0) : 0;
+        const topCal = workouts.reduce((max,w)=> w.calories > max.calories ? w : max, workouts[0] || {activity:'none', calories:0});
+        document.getElementById('insightsText').innerHTML = `📊 Based on ${workouts.length} entries: Avg ${avgCalPerWork} kcal/session. Highest burn: ${topCal.activity} (${topCal.calories} kcal). Keep pushing!`;
+    }
+
+    function openModal() {
+        const modal = document.getElementById('analyticsModal');
+        modal.style.display = 'flex';
+        renderChartAndInsights();
+    }
+
+    function closeModal() {
+        document.getElementById('analyticsModal').style.display = 'none';
+    }
+
+    // event listeners & initialization
+    document.addEventListener('DOMContentLoaded', () => {
+        loadFromStorage();
+        // set default date to today
+        document.getElementById('workoutDate').value = getTodayDate();
+        renderTable();
+
+        document.getElementById('addBtn').addEventListener('click', addWorkout);
+        document.getElementById('updateBtn').addEventListener('click', updateWorkout);
+        document.getElementById('cancelUpdateBtn').addEventListener('click', cancelUpdate);
+        document.getElementById('viewDataModalBtn').addEventListener('click', openModal);
+        document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+        document.getElementById('refreshChartBtn').addEventListener('click', () => renderChartAndInsights());
+        window.addEventListener('click', (e) => { if (e.target === document.getElementById('analyticsModal')) closeModal(); });
+        // initial cancel style
+        document.getElementById('updateBtn').disabled = true;
+        document.getElementById('cancelUpdateBtn').style.display = "inline-block";
+    });
+</script>
+</body>
+</html>
